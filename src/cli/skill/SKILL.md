@@ -133,7 +133,7 @@ Global flags (before the command): `--json`, `--no-color`, `-q/--quiet` (ids onl
 | `leave list [--status open\|approved\|rejected\|cancelled] [--type NAME] [--from DATE] [--to DATE] [--employee ID \| --all-employees] [-n N] [--all]` | your leave applications (or another person's / everyone's that the user has permission to see), newest first. `--type` is the exact leave type name (e.g. `"Sick Leave"`, `"Privilege Leave"`; types are set per company). `--from`/`--to` match any leave overlapping the range. Read-only: applying for leave is not supported. |
 | `employees` | IDs and names of the people whose leave and timesheets the user may see; find an ID here before using `--employee` (IDs are not always emails, e.g. `IN00133`) |
 | `leave balance [--date DATE] [--employee ID]` | leaves allocated / taken / pending / remaining per leave type (only types with an allocation; Leave Without Pay has none) |
-| `timesheets list [--status draft\|submitted\|...] [--workflow-state STATE] [--from DATE] [--to DATE] [--employee ID \| --all-employees] [-n N] [--all]` | newest first. Your own by default; `--employee`/`--all-employees` show other people's that the user has permission to see (adds an EMPLOYEE column). Other people's timesheets are read-only: never submit, edit or delete them. |
+| `timesheets list [--status draft\|submitted\|...] [--workflow-state STATE] [--from DATE] [--to DATE] [--employee ID \| --all-employees] [-n N] [--all]` | newest first. Your own by default; `--employee`/`--all-employees` show other people's that the user has permission to see (adds an EMPLOYEE column). Other people's timesheets: you can edit/delete only your own; submit or approve someone else's only when the user explicitly asks, after a `--dry-run` preview and a clear go-ahead naming the person and timesheets. |
 | `timesheets view NAME` / `timesheets today` | a timesheet with its entries |
 | `log list [--date DATE] [--timesheet NAME]` | entries with a `#` column used by edit/rm |
 
@@ -157,6 +157,14 @@ samta-tracker --json timesheets submit TS-2026-00418 --dry-run   # checks it can
 samta-tracker timesheets submit TS-2026-00418 -y                 # ONLY after explicit user approval
 samta-tracker timesheets rm TS-2026-00418 --dry-run              # then -y after approval
 ```
+
+### Workflow actions (submit / approve, including other people's)
+```
+samta-tracker --json timesheets approve TS-2026-00418 --dry-run   # shows available_actions; the server decides what you may do
+samta-tracker timesheets approve TS-2026-00418 -y                 # ONLY after explicit user approval
+samta-tracker --json timesheets action TS-2026-00418 Reject --dry-run   # any workflow action the server offers
+```
+Irreversible: always dry-run, list the timesheets and the person, and get an explicit yes first. If the action is not in `available_actions`, report it and stop; do not work around it.
 
 ### Reminder tracker (controls the desktop app)
 ```
