@@ -221,6 +221,60 @@ def submit(
         success(f"Submitted {result.get('name')} · now {result.get('workflow_state')}.", opts)
 
 
+def _run_workflow_action(ctx: typer.Context, name: str, action: str, dry_run: bool, verb: str) -> None:
+    opts: GlobalOptions = ctx.obj
+    service = get_context(ctx).timesheets
+    detail = fetch_timesheet(service, name)
+    actions = service.get_workflow_actions(name.strip())
+    ok = action.lower() in [a.lower() for a in actions]
+    summary = {**_timesheet_summary(detail), "available_actions": actions}
+    preview = render_details(
+        [("Timesheet", detail.get("name")), ("Employee", detail.get("employee_name")),
+         ("Workflow", detail.get("workflow_state")),
+         ("Period", f"{detail.get('start_date')} → {detail.get('end_date')}"),
+         ("Total hours", detail.get("total_hours")),
+         ("Action", action if ok else f"{action} not available ({', '.join(actions) or 'none'})")],
+        opts.color,
+    )
+    if dry_run:
+        if opts.json_mode:
+            print(json.dumps({"dry_run": True, **summary}, indent=2, ensure_ascii=False))
+        else:
+            print(preview)
+            success(f"Dry run: nothing was {verb}.", opts)
+        return
+    ask = require_yes_or_terminal(opts, f"Applying '{action}' to a timesheet")
+    _confirm_in_terminal(ask, preview, f"Apply '{action}'? You cannot undo this yourself.")
+    result = service.apply_workflow_action(name.strip(), action)
+    if opts.json_mode:
+        print(json.dumps({"applied": action, **_timesheet_summary(result)}, indent=2, ensure_ascii=False))
+    else:
+        success(f"{action}: {result.get('name')} · now {result.get('workflow_state')}.", opts)
+
+
+@timesheets_app.command("approve")
+@handle_errors
+def approve(
+    ctx: typer.Context,
+    name: str = typer.Argument(..., metavar="NAME", help="Timesheet name, e.g. TS-2026-00418."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Check that it can be approved, without approving."),
+) -> None:
+    """Approve a submitted timesheet (needs the approver role on the server)."""
+    _run_workflow_action(ctx, name, "Approve", dry_run, "approved")
+
+
+@timesheets_app.command("action")
+@handle_errors
+def action(
+    ctx: typer.Context,
+    name: str = typer.Argument(..., metavar="NAME", help="Timesheet name."),
+    workflow_action: str = typer.Argument(..., metavar="ACTION", help="Workflow action, e.g. Submit, Approve, Reject."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Show whether the action is available, without applying it."),
+) -> None:
+    """Apply any workflow action the server allows you, on any timesheet you can see."""
+    _run_workflow_action(ctx, name, workflow_action, dry_run, "changed")
+
+
 @timesheets_app.command("rm")
 @handle_errors
 def rm(
