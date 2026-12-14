@@ -49,7 +49,7 @@ OTHER_GUI_FEATURES = {
 }
 
 # CLI commands with no GUI screen of their own (deliberate)
-CLI_ONLY = {"remind", "completion", "install-skill"}
+CLI_ONLY = {"remind", "completion", "install-skill", "timesheets approve", "timesheets action"}
 
 
 def cli_commands():
