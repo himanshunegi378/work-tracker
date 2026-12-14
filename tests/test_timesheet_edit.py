@@ -193,7 +193,7 @@ def test_submit_applies_the_workflow_action():
 def test_submit_refuses_when_the_action_is_not_offered_or_the_doc_is_locked():
     service, api = make_service()
     api.post.return_value = Response({"message": [{"action": "Approve"}]})
-    with pytest.raises(TimesheetServiceError, match="cannot be submitted.*Approve"):
+    with pytest.raises(TimesheetServiceError, match="cannot be 'Submit'.*Approve"):
         service.submit_timesheet("TS-1")
     locked, api2 = make_service(make_doc("Submitted"))
     with pytest.raises(TimesheetServiceError, match="only Pending drafts"):

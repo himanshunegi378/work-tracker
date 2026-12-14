@@ -87,12 +87,15 @@ samta-tracker log edit ENTRY [-d TEXT] [-a ACTIVITY] [-p PROJECT] [--billable|--
                              [--from TIME] [--to TIME] [--timesheet NAME | --date DATE] [--dry-run]
 samta-tracker log rm ENTRY [--timesheet NAME | --date DATE] [--dry-run]
 samta-tracker timesheets submit NAME [--dry-run]
+samta-tracker timesheets approve NAME [--dry-run]
+samta-tracker timesheets action NAME ACTION [--dry-run]
 samta-tracker timesheets rm NAME [--dry-run]
 ```
 - `ENTRY` is the `#` shown by `log list` (or `last`). The timesheet defaults to the one covering today.
 - **Only timesheets in the `Pending` workflow state can be changed**; submitted or approved ones are refused with the reason. All four commands show what will change first and ask `[Y/n]` in a terminal; `-y` skips that. `rm` and `submit` never run unattended: without a terminal they refuse unless `-y` is passed. `--dry-run` shows the change and does nothing.
 - `log edit` recalculates hours and totals, refuses an end time before the start, and refuses times that overlap another entry. `--from/--to` are times on the entry's own day. `log rm` refuses to remove the last entry (use `timesheets rm`).
 - `timesheets submit` runs the workflow's `Submit` action (Pending to Submitted) and cannot be undone by you; `--dry-run` also reads which workflow actions you are allowed to use.
+- `timesheets approve` and `timesheets action` apply any workflow action (Approve, Reject, ...) the server offers you, on any timesheet you can see, including other people's; the server decides whether you are allowed. They cannot be undone by you and refuse to run unattended without `-y`.
 - The GUI offers the same actions on the Timesheet Detail screen: **Edit entry** (double-click a row too), **Delete entry**, **Submit timesheet**, **Delete timesheet**, enabled only for Pending timesheets.
 - **Not possible with your permissions:** `projects create/edit`. The server grants no read, write or create permission on Project records (projects are only visible through the search list), so those commands are not built.
 
