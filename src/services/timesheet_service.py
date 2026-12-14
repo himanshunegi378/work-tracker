@@ -434,19 +434,30 @@ class TimesheetService:
         ensure_editable(doc)
         if not doc.get("time_logs"):
             raise TimesheetServiceError(f"{name} has no time logs to submit.")
+        return self.apply_workflow_action(name, "Submit", csrf_token=csrf_token)
+
+    def apply_workflow_action(self, name: str, action: str, csrf_token: Optional[str] = None) -> Dict[str, Any]:
+        """Apply any workflow action (Submit, Approve, Reject, ...) the server allows this user.
+
+        Works on anyone's timesheet; the server decides whether the current user may do it.
+        """
+        if not name or not action:
+            raise TimesheetServiceError("A timesheet name and a workflow action are needed.")
+        doc = self._get_raw_timesheet_doc(name, csrf_token=csrf_token)
         actions = self.get_workflow_actions(name, csrf_token=csrf_token)
-        if "Submit" not in actions:
+        match = next((a for a in actions if a.lower() == action.lower()), None)
+        if match is None:
             available = ", ".join(actions) or "none"
-            raise TimesheetServiceError(f"{name} cannot be submitted by you right now (available actions: {available}).")
+            raise TimesheetServiceError(f"{name} cannot be '{action}' by you right now (available actions: {available}).")
         try:
             response = self.api_client.post(
                 self.apply_workflow_endpoint,
-                data=urllib.parse.urlencode({"doc": json.dumps(doc), "action": "Submit"}),
+                data=urllib.parse.urlencode({"doc": json.dumps(doc), "action": match}),
                 headers=self._build_headers(doctype="Timesheet", csrf_token=csrf_token, include_form_content_type=True),
             )
         except ApiClientError as exc:
-            logger.error("Failed to submit timesheet %s: %s", name, exc)
-            raise TimesheetServiceError(f"Failed to submit timesheet: {exc}") from exc
+            logger.error("Failed to apply %s to timesheet %s: %s", match, name, exc)
+            raise TimesheetServiceError(f"Failed to apply '{match}': {exc}") from exc
         updated = response.json().get("message")
         return self._normalize_timesheet_detail_response({"docs": [updated]}) if isinstance(updated, dict) else self.get_timesheet_detail(name)
 
